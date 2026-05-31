@@ -1,0 +1,61 @@
+import requests
+import time
+
+# --- CONFIGURAZIONE TELEGRAM ---
+TOKEN_TELEGRAM = "8769081874:AAHxdNt_BJGzSrEJiCVXF1lIP-myTTs3tq8"
+CHAT_ID = "727058580"
+
+# --- CONFIGURAZIONE LORDS & KNIGHTS ---
+MONDO_GIOCO = "it15"
+EMAIL_GIOCO = riccardocelli82@gmail.com
+PASSWORD_GIOCO = 07
+
+def login_gioco():
+    url_login = f"https://{MONDO_GIOCO}.lordsandknights.com/game/api/v1/login"
+    payload = {
+        "email": riccardocelli82@gmail.com
+        "password": 07
+    }
+    try:
+        risposta = requests.post(url_login, json=payload, timeout=10)
+        if risposta.status_code == 200:
+            return risposta.json().get("token")
+    except Exception as e:
+        print("Errore durante il login al gioco:", e)
+    return None
+
+def invia_allarme():
+    url = f"https://api.telegram.org/bot{TOKEN_TELEGRAM}/sendMessage"
+    payload = {
+        "chat_id": CHAT_ID,
+        "text": "🚨 ATTACCO IN CORSO! Lords & Knights: Difendi i tuoi castelli!",
+        "disable_notification": False
+    }
+    try:
+        requests.post(url, json=payload, timeout=10)
+    except Exception as e:
+        print("Errore invio Telegram:", e)
+
+def controlla_attacchi(token_sessione):
+    url_gioco = f"https://{MONDO_GIOCO}.lordsandknights.com/game/api/v1/attacks"
+    headers = {
+        "Authorization": f"Bearer {token_sessione}"
+    }
+    try:
+        risposta = requests.get(url_gioco, headers=headers, timeout=10)
+        if risposta.status_code == 200 and risposta.json().get("incoming_attacks", 0) > 0:
+            invia_allarme()
+    except Exception:
+        pass
+
+# --- AVVIO DEL PROGRAMMA ---
+print("Avvio del bot in corso...")
+token = login_gioco()
+
+if token:
+    print("Login effettuato con successo! Controllo attivato.")
+    while True:
+        controlla_attacchi(token)
+        time.sleep(60)
+else:
+    print("Impossibile avviare: controlla email e password di gioco.")
